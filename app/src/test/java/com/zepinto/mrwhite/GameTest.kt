@@ -3,6 +3,7 @@ package com.zepinto.mrwhite
 import java.io.File
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -65,12 +66,14 @@ class GameTest {
     }
 
     @Test
-    fun everyLanguageHas500CleanUniquePairs() {
+    fun everyLanguageHasEnoughCleanUniquePairs() {
         for (lang in Lang.entries) {
             val file = listOf("src/main/assets/${lang.wordFile}", "app/src/main/assets/${lang.wordFile}").map(::File).first { it.exists() }
             val pairs = parseWordPairs(file.readText())
-            assertEquals("${lang.code} pair count", 500, pairs.size)
-            assertEquals("${lang.code} unique pairs", 500, pairs.toSet().size)
+            assertTrue("${lang.code} pair count", pairs.size >= 400)
+            assertEquals("${lang.code} unique pairs", pairs.size, pairs.toSet().size)
+            // simple words a child understands on their own: no phrases
+            pairs.forEach { assertFalse("${lang.code}: ${it.common}|${it.odd}", ' ' in it.common || ' ' in it.odd) }
             pairs.forEach { assertNotEquals("${lang.code}: ${it.common}", it.common.lowercase(), it.odd.lowercase()) }
             val words = pairs.flatMap { listOf(it.common.lowercase(), it.odd.lowercase()) }
             assertEquals("${lang.code} words used twice", words.size, words.toSet().size)

@@ -4,7 +4,7 @@ A party game for one phone, passed around the table. Everybody gets a secret wor
 everybody gets the same one. Describe your word without giving it away, then vote out the impostors.
 
 Native Android app (Kotlin, Jetpack Compose). Available in **English, Portuguese and Spanish**,
-each with its own list of 500 word pairs. No network, no permissions, no ads.
+each with its own list of over 400 word pairs: simple, single words a child knows. No network, no permissions, no ads.
 
 ## How it plays
 
@@ -64,4 +64,4 @@ For emulator test builds where you need screenshots, build with `-PallowScreensh
 | `.../Screens.kt`, `Theme.kt` | Compose UI and look |
 | `.../Strings.kt` | All texts in the three languages, including the rules page |
 | `.../Sfx.kt` | Sound effects and music player |
-| `app/src/main/assets/word_pairs_{en,pt,es}.txt` | 500 word pairs per language, one `word|similar word` per line |
+| `app/src/main/assets/word_pairs_{en,pt,es}.txt` | 427–432 word pairs per language, one `word|similar word` per line |
