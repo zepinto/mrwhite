@@ -1,80 +1,120 @@
 package com.zepinto.mrwhite
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
+import android.content.Context
 import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioTrack
-import kotlin.math.PI
-import kotlin.math.exp
-import kotlin.math.sin
+import android.media.MediaPlayer
+import android.media.SoundPool
 
-/**
- * Two short sounds synthesised at start-up, so the app needs no audio files:
- * a bright chime for the first look at a card, a harsh buzz for looking again.
- */
-class Sfx {
-    enum class Kind { REVEAL, WARNING }
+enum class Cue(val res: Int) {
+    /** A card flipped for the first time. */
+    FLIP(R.raw.sfx_flip),
+    /** A card flipped again: somebody is peeking, and the whole table hears it. */
+    WARN(R.raw.sfx_warn),
+    TALK(R.raw.sfx_talk),
+    OUT(R.raw.sfx_out),
+    /** The player voted out was Mr White. */
+    CAUGHT(R.raw.sfx_caught),
+    GUESS_RIGHT(R.raw.sfx_guess_right),
+    GUESS_WRONG(R.raw.sfx_guess_wrong),
+    CIVILIANS_WIN(R.raw.sfx_civilians_win),
+    IMPOSTORS_WIN(R.raw.sfx_impostors_win),
+}
 
-    private val tracks: Map<Kind, AudioTrack?> = mapOf(
-        Kind.REVEAL to build(chime()),
-        Kind.WARNING to build(buzz()),
-    )
+private val gameAudio: AudioAttributes = AudioAttributes.Builder()
+    .setUsage(AudioAttributes.USAGE_GAME)
+    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+    .build()
 
-    fun play(kind: Kind) {
-        val track = tracks[kind] ?: return
-        try {
-            track.stop()
-            track.reloadStaticData()
-            track.play()
-        } catch (_: IllegalStateException) {
-            // A sound that fails to play must never break the game.
+/** The game's sound effects (made with ElevenLabs, see tools/audio.json), loaded once and played from memory. */
+class Sfx(context: Context) {
+    private val pool = SoundPool.Builder().setMaxStreams(4).setAudioAttributes(gameAudio).build()
+    private val ids = Cue.entries.associateWith { pool.load(context, it.res, 1) }
+
+    fun play(cue: Cue) {
+        // a sound that fails to load or play must never break the game
+        ids[cue]?.let { pool.play(it, 1f, 1f, 1, 0, 1f) }
+    }
+
+    fun release() = pool.release()
+}
+
+/** The background music: one looping track at a time, faded in and out when it changes. */
+class Music(private val context: Context) {
+    enum class Track(val res: Int) { LOBBY(R.raw.music_lobby), TALK(R.raw.music_talk) }
+
+    private var player: MediaPlayer? = null
+    private var current: Track? = null
+    private var wanted: Track? = null
+    private var enabled = true
+    private var paused = false
+
+    /** The track for this moment of the game, or null for silence. */
+    fun play(track: Track?) {
+        wanted = track
+        apply()
+    }
+
+    fun setEnabled(on: Boolean) {
+        enabled = on
+        apply()
+    }
+
+    /** The app went to the background. */
+    fun pause() {
+        paused = true
+        player?.takeIf { it.isPlaying }?.pause()
+    }
+
+    fun resume() {
+        paused = false
+        val p = player
+        if (p != null) p.start() else apply()
+    }
+
+    fun release() {
+        player?.release()
+        player = null
+        current = null
+    }
+
+    private fun apply() {
+        val target = wanted.takeIf { enabled }
+        if (target == current && (player != null || target == null)) return
+        player?.let { fadeOut(it) }
+        player = null
+        current = target
+        if (target == null || paused) return
+        player = try {
+            MediaPlayer.create(context, target.res, gameAudio, 0)?.apply {
+                isLooping = true
+                setVolume(0f, 0f)
+                start()
+            }
+        } catch (_: Exception) {
+            null
+        }
+        player?.let { fadeIn(it) }
+    }
+
+    private fun fade(p: MediaPlayer, from: Float, to: Float, ms: Long, end: (() -> Unit)? = null) {
+        ValueAnimator.ofFloat(from, to).apply {
+            duration = ms
+            addUpdateListener { v -> runCatching { (v.animatedValue as Float).let { p.setVolume(it, it) } } }
+            if (end != null) addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) = end()
+            })
+            start()
         }
     }
 
-    fun release() = tracks.values.forEach { it?.release() }
+    private fun fadeIn(p: MediaPlayer) = fade(p, 0f, VOLUME, 900)
 
-    private fun build(samples: ShortArray): AudioTrack? = try {
-        AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_GAME)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            )
-            .setAudioFormat(
-                AudioFormat.Builder()
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setSampleRate(RATE)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                    .build()
-            )
-            .setBufferSizeInBytes(samples.size * 2)
-            .setTransferMode(AudioTrack.MODE_STATIC)
-            .build()
-            .also { it.write(samples, 0, samples.size) }
-    } catch (_: Exception) {
-        null
-    }
+    private fun fadeOut(p: MediaPlayer) = fade(p, VOLUME, 0f, 500) { runCatching { p.release() } }
 
     private companion object {
-        const val RATE = 22_050
-
-        /** Rising D6 then G6, each with a quick attack and a soft decay. */
-        fun chime(): ShortArray = tone(1175.0, 110, 0.7) + tone(1568.0, 240, 0.7)
-
-        /** Two low square-wave pulses with a gap, clearly unpleasant. */
-        fun buzz(): ShortArray = tone(150.0, 170, 0.6, square = true, decay = false) +
-            ShortArray(RATE * 60 / 1000) +
-            tone(120.0, 230, 0.6, square = true, decay = false)
-
-        fun tone(freq: Double, ms: Int, volume: Double, square: Boolean = false, decay: Boolean = true): ShortArray {
-            val n = RATE * ms / 1000
-            val attack = RATE / 200 // 5 ms, avoids clicks
-            return ShortArray(n) { i ->
-                val phase = sin(2 * PI * freq * i / RATE)
-                val wave = if (square) (if (phase >= 0) 1.0 else -1.0) else phase
-                val env = (if (decay) exp(-4.0 * i / n) else 1.0) * minOf(1.0, i / attack.toDouble()) * minOf(1.0, (n - i) / attack.toDouble())
-                (wave * env * volume * Short.MAX_VALUE).toInt().toShort()
-            }
-        }
+        const val VOLUME = 0.55f
     }
 }

@@ -1,0 +1,50 @@
+{
+  "sfx": {
+    "flip": {
+      "prompt": "A single playing card flipped over onto a felt card table: one crisp paper snap followed by a soft bright chime. Clean, close, no reverb.",
+      "seconds": 1.0
+    },
+    "warn": {
+      "prompt": "A short harsh game-show buzzer, two low electric buzzes, wrong answer. Dry, close.",
+      "seconds": 0.8
+    },
+    "talk": {
+      "prompt": "A cheerful little desk bell ding, then a short playful pop. The discussion begins.",
+      "seconds": 1.2
+    },
+    "out": {
+      "prompt": "A cartoon whoosh of someone being swept off stage, ending in a soft comic thud.",
+      "seconds": 1.2
+    },
+    "caught": {
+      "prompt": "Dramatic comedic reveal sting: a loud spotlight switching on with a short orchestral hit, 'caught you!'.",
+      "seconds": 2.0
+    },
+    "guess_right": {
+      "prompt": "A sneaky magical triumph: a quick sparkly harp run ending in a cheeky brass 'ta-da'.",
+      "seconds": 2.5
+    },
+    "guess_wrong": {
+      "prompt": "A sad trombone 'wah wah wah wahhh', comedic failure.",
+      "seconds": 2.5
+    },
+    "civilians_win": {
+      "prompt": "A short joyful party fanfare with a party popper and a small crowd cheering.",
+      "seconds": 3.5
+    },
+    "impostors_win": {
+      "prompt": "A sly, mischievous villain-wins sting: plucked strings and a low clarinet, ending in a cheeky chord.",
+      "seconds": 3.0
+    }
+  },
+  "music": {
+    "lobby": {
+      "prompt": "Bright, playful party game menu music: plucky pizzicato strings, marimba, light hand claps and a bouncy bass. Cheerful with a hint of mischief, steady mid tempo, no big build-ups or endings, instrumental.",
+      "seconds": 75
+    },
+    "talk": {
+      "prompt": "Quirky, curious background music for a group of friends talking and guessing who is bluffing: light pizzicato, soft clarinet, tick-tock woodblock, mysterious but fun, quiet enough to talk over, steady, no climax, instrumental.",
+      "seconds": 75
+    }
+  }
+}

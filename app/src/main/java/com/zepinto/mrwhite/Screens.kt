@@ -90,7 +90,8 @@ fun MrWhiteApp(vm: GameViewModel = viewModel()) {
     // A face-up card must never stay on screen when the app is left; it counts as seen.
     DisposableEffect(owner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) vm.hide()
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) vm.onPause()
+            if (event == Lifecycle.Event.ON_RESUME) vm.onResume()
         }
         owner.lifecycle.addObserver(observer)
         onDispose { owner.lifecycle.removeObserver(observer) }
@@ -125,6 +126,7 @@ fun MrWhiteApp(vm: GameViewModel = viewModel()) {
                 onLanguage = vm::setLanguage,
                 onStart = vm::startGame,
                 onRules = { showRules = true },
+                onMusic = { vm.setMusic(!state.musicOn) },
             )
             Stage.TABLE -> CardScreen(state, onFlip = vm::flip, onHide = vm::hide, onNext = vm::next)
             Stage.DISCUSSION -> DiscussionScreen(state, onStartVoting = vm::startVoting, onRules = { showRules = true })
@@ -253,6 +255,24 @@ private fun StepButton(text: String, enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Music on or off. The sound effects stay on: they are part of the game. */
+@Composable
+internal fun MusicButton(on: Boolean, label: String, tint: Color, onClick: () -> Unit) {
+    Surface(
+        shape = CircleShape,
+        color = tint.copy(alpha = if (on) 0.2f else 0.06f),
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .semantics { contentDescription = label }
+            .clickable(onClick = onClick),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(if (on) "🎵" else "🔇", fontSize = 20.sp)
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SetupScreen(
@@ -263,6 +283,7 @@ private fun SetupScreen(
     onLanguage: (Lang) -> Unit,
     onStart: () -> Unit,
     onRules: () -> Unit,
+    onMusic: () -> Unit,
 ) {
     val t = LocalStrings.current
     var name by remember { mutableStateOf("") }
@@ -297,6 +318,8 @@ private fun SetupScreen(
                 Text("Mr White", fontSize = 36.sp, fontWeight = FontWeight.Black)
                 Text(t.tagline, color = Palette.Lilac)
             }
+            MusicButton(state.musicOn, t.musicButton, Palette.Aqua, onMusic)
+            Spacer(Modifier.width(8.dp))
             Surface(
                 shape = CircleShape,
                 color = Palette.Aqua.copy(alpha = 0.2f),

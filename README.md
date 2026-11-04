@@ -24,6 +24,20 @@ each with its own list of 500 word pairs. No network, no permissions, no ads.
 
 The full rules are also inside the app (the **?** button).
 
+## Sound and music
+
+The sound effects and the music were generated with [ElevenLabs](https://elevenlabs.io) from the prompts in
+`tools/audio.json`. `tools/audio.py` regenerates them into `app/src/main/res/raw/` (it needs an ElevenLabs API key in
+`$ELEVENLABS_API_KEY` or `~/.config/elevenlabs/api_key`; paid generations are cached in `tools/audio-cache/`, which is
+not in git, so only changed prompts are generated again). Effects are trimmed and levelled; music is made into a
+seamless loop.
+
+Music follows the game: a playful tune while setting up and dealing, a curious one for the rounds of talking and
+voting, and silence for the final sting. The flip chime and the peek buzz are joined by sounds for a player voted
+out, Mr White caught, his guess, and each side's win.
+
+The 🎵 button on the first screen turns the music off. The sound effects stay on: they are part of the game.
+
 ## Build
 
 Requirements: JDK 17 or newer and the Android SDK (platform 35).
@@ -49,5 +63,5 @@ For emulator test builds where you need screenshots, build with `-PallowScreensh
 | `.../GameViewModel.kt` | Game state machine |
 | `.../Screens.kt`, `Theme.kt` | Compose UI and look |
 | `.../Strings.kt` | All texts in the three languages, including the rules page |
-| `.../Sfx.kt` | The two sounds, synthesised at start-up |
+| `.../Sfx.kt` | Sound effects and music player |
 | `app/src/main/assets/word_pairs_{en,pt,es}.txt` | 500 word pairs per language, one `word|similar word` per line |

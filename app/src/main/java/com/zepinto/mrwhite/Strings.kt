@@ -107,6 +107,7 @@ data class Strings(
     val editPlayers: String,
 
     val rulesButton: String,
+    val musicButton: String,
     val rulesTitle: String,
     val back: String,
     val rulesSections: List<RulesSection>,
@@ -193,6 +194,7 @@ val English = Strings(
     editPlayers = "Edit players",
 
     rulesButton = "Rules",
+    musicButton = "Music on or off",
     rulesTitle = "Rules",
     back = "Back",
     rulesSections = listOf(
@@ -309,6 +311,7 @@ val Portuguese = Strings(
     editPlayers = "Editar jogadores",
 
     rulesButton = "Regras",
+    musicButton = "Ligar ou desligar a música",
     rulesTitle = "Regras",
     back = "Voltar",
     rulesSections = listOf(
@@ -425,6 +428,7 @@ val Spanish = Strings(
     editPlayers = "Editar jugadores",
 
     rulesButton = "Reglas",
+    musicButton = "Activar o desactivar la música",
     rulesTitle = "Reglas",
     back = "Volver",
     rulesSections = listOf(

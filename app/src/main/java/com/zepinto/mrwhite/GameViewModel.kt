@@ -3,6 +3,10 @@ package com.zepinto.mrwhite
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,6 +33,7 @@ data class UiState(
     val undercoverChoice: Int? = null,
     val mrWhiteChoice: Int? = null,
     val lang: Lang = Lang.EN,
+    val musicOn: Boolean = true,
     val stage: Stage = Stage.SETUP,
     val deal: List<Assignment> = emptyList(),
     val pair: WordPair? = null,
@@ -66,7 +71,8 @@ data class UiState(
 class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("mrwhite", Context.MODE_PRIVATE)
     private val words = WordRepository(app)
-    private val sfx = Sfx()
+    private val sfx = Sfx(app)
+    private val music = Music(app)
 
     private val _state = MutableStateFlow(
         UiState(
@@ -75,9 +81,38 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             undercoverChoice = prefs.getInt(KEY_UC, -1).takeIf { it >= 0 },
             mrWhiteChoice = prefs.getInt(KEY_MW, -1).takeIf { it >= 0 },
             lang = Lang.fromCode(prefs.getString(KEY_LANG, null)) ?: Lang.deviceDefault(),
+            musicOn = prefs.getBoolean(KEY_MUSIC, true),
         )
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
+
+    init {
+        music.setEnabled(_state.value.musicOn)
+        // the music follows the game: the lobby tune while dealing, the talk tune for the rounds, silence for the end
+        viewModelScope.launch {
+            _state.map { trackFor(it.stage) }.distinctUntilChanged().collect { music.play(it) }
+        }
+    }
+
+    private fun trackFor(stage: Stage): Music.Track? = when (stage) {
+        Stage.SETUP, Stage.TABLE -> Music.Track.LOBBY
+        Stage.DISCUSSION, Stage.VOTE, Stage.ELIMINATED -> Music.Track.TALK
+        Stage.GAME_OVER -> null
+    }
+
+    fun setMusic(on: Boolean) {
+        _state.update { it.copy(musicOn = on) }
+        music.setEnabled(on)
+        prefs.edit().putBoolean(KEY_MUSIC, on).apply()
+    }
+
+    /** The app left the foreground: the card goes face down and the music stops. */
+    fun onPause() {
+        hide()
+        music.pause()
+    }
+
+    fun onResume() = music.resume()
 
     // ---- setup ----
 
@@ -158,7 +193,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(cardUp = false) }
         } else {
             val card = s.current
-            sfx.play(if (card in s.seen) Sfx.Kind.WARNING else Sfx.Kind.REVEAL)
+            sfx.play(if (card in s.seen) Cue.WARN else Cue.FLIP)
             _state.update { it.copy(cardUp = true, seen = it.seen + card) }
         }
     }
@@ -172,7 +207,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun next() {
         val s = _state.value
         if (s.stage != Stage.TABLE || s.cardUp || s.current !in s.seen) return
-        if (s.onLastCard) _state.update { it.copy(stage = Stage.DISCUSSION) }
+        if (s.onLastCard) {
+            sfx.play(Cue.TALK)
+            _state.update { it.copy(stage = Stage.DISCUSSION) }
+        }
         else _state.update { it.copy(position = it.position + 1) }
     }
 
@@ -186,6 +224,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (s.stage != Stage.VOTE || index !in s.alive) return
         val alive = s.alive - index
         val isMrWhite = s.deal[index].role == Role.MR_WHITE
+        sfx.play(if (isMrWhite) Cue.CAUGHT else Cue.OUT)
         _state.update {
             it.copy(
                 stage = Stage.ELIMINATED,
@@ -203,6 +242,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val s = _state.value
         if (s.stage != Stage.ELIMINATED || s.guess != Guess.PENDING) return
         val correct = Rules.isCorrectGuess(text, s.civilianWord)
+        sfx.play(if (correct) Cue.GUESS_RIGHT else Cue.GUESS_WRONG)
         _state.update {
             it.copy(
                 guess = if (correct) Guess.CORRECT else Guess.WRONG,
@@ -217,8 +257,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val s = _state.value
         if (s.stage != Stage.ELIMINATED || s.guess == Guess.PENDING) return
         if (s.winner != null) {
+            sfx.play(if (s.winner == Winner.CIVILIANS) Cue.CIVILIANS_WIN else Cue.IMPOSTORS_WIN)
             _state.update { it.copy(stage = Stage.GAME_OVER) }
         } else {
+            sfx.play(Cue.TALK)
             _state.update {
                 it.copy(
                     stage = Stage.DISCUSSION,
@@ -252,6 +294,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         sfx.release()
+        music.release()
     }
 
     companion object {
@@ -262,5 +305,6 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         private const val KEY_MW = "mrwhite_count"
         private const val KEY_START = "starting_player"
         private const val KEY_LANG = "lang"
+        private const val KEY_MUSIC = "music"
     }
 }
