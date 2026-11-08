@@ -55,6 +55,32 @@ For emulator test builds where you need screenshots, build with `-PallowScreensh
 ./gradlew assembleDebug -PallowScreenshots
 ```
 
+`./gradlew assembleRelease` makes the APK attached to the GitHub releases. It is signed with the Android debug key,
+so each new APK installs over the last one.
+
+## Google Play
+
+Google Play takes an App Bundle signed with the upload key:
+
+```sh
+./gradlew bundleRelease -Pplay    # → app/build/outputs/bundle/release/app-release.aab
+```
+
+`-Pplay` reads the key from these entries in `~/.gradle/gradle.properties`, which is outside the repo:
+
+```properties
+mrwhite.upload.storeFile=/home/you/.android/mrwhite-upload.jks
+mrwhite.upload.storePassword=...
+mrwhite.upload.keyAlias=upload
+mrwhite.upload.keyPassword=...
+```
+
+Google re-signs the app for the store (Play App Signing). If the upload key is lost, it can be reset in the Play
+Console. The Play version and the sideloaded APK have different signatures, so switching from one to the other means
+uninstalling first. Raise `versionCode` in `app/build.gradle.kts` for every upload.
+
+The privacy policy for the store listing is [PRIVACY.md](PRIVACY.md).
+
 ## Layout
 
 | Path | What |
