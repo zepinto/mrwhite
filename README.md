@@ -32,11 +32,25 @@ The sound effects and the music were generated with [ElevenLabs](https://elevenl
 not in git, so only changed prompts are generated again). Effects are trimmed and levelled; music is made into a
 seamless loop.
 
-Music follows the game: a playful tune while setting up and dealing, a curious one for the rounds of talking and
-voting, and silence for the final sting. The flip chime and the peek buzz are joined by sounds for a player voted
-out, Mr White caught, his guess, and each side's win.
+Music follows the game: a playful tune while setting up and dealing, a curious one for the discussion, a tense one
+for the vote and its result, and a party tune after the winner's sting. The flip chime and the peek buzz are joined
+by sounds for buttons, adding and removing players, the shuffle, a card passed on or hidden, picking who to vote out,
+the drum roll before the result, Mr White caught, his guess, each side's win, and a rising note for every role shown
+at the end. A card makes the same sounds whatever is on it.
 
 The 🎵 button on the first screen turns the music off. The sound effects stay on: they are part of the game.
+
+## Look
+
+- **The ghost** is a real 3D model on Android 13 and later: a signed distance field ray-marched in an AGSL shader
+  (`Ghost.kt`). It bobs, blinks, waves its hem and turns when the phone is tilted. Older phones get a shaded 2D ghost.
+- **Cards** flip in perspective on top of the deck still to be dealt, lean with the phone (accelerometer, no
+  permission needed) and carry a moving sheen. The result of a vote is a card that trembles through a drum roll and
+  then turns over.
+- **The discussion** shows a round table seen from above, with every player's token around it.
+- Buttons are chunky and sink when pressed; the results rain confetti.
+- The font is [Fredoka](https://fonts.google.com/specimen/Fredoka), under the SIL Open Font License
+  (`licenses/OFL-Fredoka.txt`).
 
 ## Build
 
@@ -87,7 +101,8 @@ The privacy policy for the store listing is [PRIVACY.md](PRIVACY.md).
 |---|---|
 | `app/src/main/java/com/zepinto/mrwhite/Game.kt` | Roles, dealing, voting and win rules (plain Kotlin, unit tested) |
 | `.../GameViewModel.kt` | Game state machine |
-| `.../Screens.kt`, `Theme.kt` | Compose UI and look |
+| `.../Screens.kt` | The screens |
+| `.../Theme.kt`, `Fx.kt`, `Ghost.kt` | Colours, font, backdrop and tokens; 3D buttons, tilt and confetti; the 3D ghost |
 | `.../Strings.kt` | All texts in the three languages, including the rules page |
 | `.../Sfx.kt` | Sound effects and music player |
 | `app/src/main/assets/word_pairs_{en,pt,es}.txt` | 427–432 word pairs per language, one `word|similar word` per line |

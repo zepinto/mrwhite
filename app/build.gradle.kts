@@ -12,8 +12,8 @@ android {
         applicationId = "com.zepinto.mrwhite"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "2.0"
         // Screenshots are blocked by default so nobody can capture a card. `-PallowScreenshots` lifts that for emulator test builds.
         buildConfigField("boolean", "SECURE_WINDOW", "${!project.hasProperty("allowScreenshots")}")
     }

@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
         // FLAG_SECURE: no screenshots, screen recording or recents thumbnail of a card.
         if (BuildConfig.SECURE_WINDOW) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
+            MaterialTheme(typography = AppTypography, colorScheme = darkColorScheme(
                     primary = Palette.Pink,
                     secondary = Palette.Aqua,
                     tertiary = Palette.Sun,

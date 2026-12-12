@@ -35,6 +35,58 @@
     "impostors_win": {
       "prompt": "A sly, mischievous villain-wins sting: plucked strings and a low clarinet, ending in a cheeky chord.",
       "seconds": 3.0
+    },
+    "tap": {
+      "prompt": "A single soft, round user-interface button click: one short bubbly wooden tap. Dry, close, no reverb, no tail.",
+      "seconds": 0.5,
+      "gain": -6
+    },
+    "pop": {
+      "prompt": "A single cute bubbly cartoon pop, bright and round, like a soap bubble popping into place. Dry, close.",
+      "seconds": 0.5,
+      "gain": -3
+    },
+    "remove": {
+      "prompt": "A short descending cartoon bloop, a little bubble deflating downwards. Dry, close, soft.",
+      "seconds": 0.6,
+      "gain": -5
+    },
+    "error": {
+      "prompt": "A soft, friendly 'nope' interface sound: two quick muted low marimba notes going down. Dry, close.",
+      "seconds": 0.6,
+      "gain": -4
+    },
+    "deal": {
+      "prompt": "A deck of playing cards riffle-shuffled once, then a few cards dealt quickly one by one onto a felt table. Crisp paper sounds, close, dry.",
+      "seconds": 2.2
+    },
+    "slide": {
+      "prompt": "A single playing card sliding quickly across a felt card table: one short soft paper swish. Dry, close.",
+      "seconds": 0.6,
+      "gain": -3
+    },
+    "hide": {
+      "prompt": "A single playing card laid face down on a felt table: one soft paper pat. Dry, close, very short.",
+      "seconds": 0.5,
+      "gain": -4
+    },
+    "select": {
+      "prompt": "A single bright marimba note, one soft mallet hit, friendly user-interface selection sound. Dry, close, short.",
+      "seconds": 0.5,
+      "gain": -3
+    },
+    "tick": {
+      "prompt": "A single bright glockenspiel note, one clean hit with a very short ring. Dry, close.",
+      "seconds": 0.6,
+      "gain": -4
+    },
+    "vote": {
+      "prompt": "Game show 'time to vote' sting: a wooden gavel bangs twice, then a short rising brass and timpani swell. Playful, punchy.",
+      "seconds": 2
+    },
+    "drumroll": {
+      "prompt": "A suspenseful snare drum roll that builds steadily and stops abruptly, with no cymbal crash at the end. Game show reveal tension.",
+      "seconds": 2
     }
   },
   "music": {
@@ -45,6 +97,14 @@
     "talk": {
       "prompt": "Quirky, curious background music for a group of friends talking and guessing who is bluffing: light pizzicato, soft clarinet, tick-tock woodblock, mysterious but fun, quiet enough to talk over, steady, no climax, instrumental.",
       "seconds": 75
+    },
+    "vote": {
+      "prompt": "Sneaky, suspenseful but playful game-show decision music: tiptoeing pizzicato bass, soft brushed snare, a ticking clock woodblock and muted staccato strings. Tense and mischievous, never scary, steady tempo, no climax, no ending, instrumental.",
+      "seconds": 60
+    },
+    "party": {
+      "prompt": "Happy, upbeat celebration music for the end of a party game: funky bass, hand claps, bright brass stabs, marimba and tambourine. Joyful and bouncy, steady groove, no build-ups, no ending, instrumental.",
+      "seconds": 60
     }
   }
 }

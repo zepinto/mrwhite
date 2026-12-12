@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -88,16 +90,27 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         music.setEnabled(_state.value.musicOn)
-        // the music follows the game: the lobby tune while dealing, the talk tune for the rounds, silence for the end
+        // the music follows the game: the lobby tune while dealing, the talk tune for the discussion, a tense one for
+        // the vote and its result, and a party tune once the winner's sting has played
         viewModelScope.launch {
-            _state.map { trackFor(it.stage) }.distinctUntilChanged().collect { music.play(it) }
+            _state.map { trackFor(it.stage) }.distinctUntilChanged().collectLatest {
+                if (it == Music.Track.PARTY) {
+                    music.play(null)
+                    delay(WIN_STING_MS)
+                }
+                music.play(it)
+            }
         }
     }
 
+    /** A sound effect asked for by the screens (button taps and the like). */
+    fun play(cue: Cue, rate: Float = 1f) = sfx.play(cue, rate)
+
     private fun trackFor(stage: Stage): Music.Track? = when (stage) {
         Stage.SETUP, Stage.TABLE -> Music.Track.LOBBY
-        Stage.DISCUSSION, Stage.VOTE, Stage.ELIMINATED -> Music.Track.TALK
-        Stage.GAME_OVER -> null
+        Stage.DISCUSSION -> Music.Track.TALK
+        Stage.VOTE, Stage.ELIMINATED -> Music.Track.VOTE
+        Stage.GAME_OVER -> Music.Track.PARTY
     }
 
     fun setMusic(on: Boolean) {
@@ -108,7 +121,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The app left the foreground: the card goes face down and the music stops. */
     fun onPause() {
-        hide()
+        if (_state.value.cardUp) _state.update { it.copy(cardUp = false) }
         music.pause()
     }
 
@@ -160,6 +173,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val start = (prefs.getInt(KEY_START, -1) + 1).mod(s.players.size)
         prefs.edit().putInt(KEY_START, start).apply()
         val deal = Dealer.deal(s.players, s.undercoverChoice, s.mrWhiteChoice, pair, start)
+        sfx.play(Cue.DEAL)
         _state.update {
             it.copy(
                 stage = Stage.TABLE,
@@ -190,7 +204,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val s = _state.value
         if (s.stage != Stage.TABLE || s.order.isEmpty()) return
         if (s.cardUp) {
-            _state.update { it.copy(cardUp = false) }
+            hide()
         } else {
             val card = s.current
             sfx.play(if (card in s.seen) Cue.WARN else Cue.FLIP)
@@ -198,9 +212,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Turn the card face down (also done whenever the app leaves the foreground). */
+    /** Turn the card face down. It makes the same soft sound for every role. */
     fun hide() {
-        if (_state.value.cardUp) _state.update { it.copy(cardUp = false) }
+        if (!_state.value.cardUp) return
+        sfx.play(Cue.HIDE)
+        _state.update { it.copy(cardUp = false) }
     }
 
     /** Pass the phone on. Only allowed once this card has been looked at and is face down again. */
@@ -211,20 +227,28 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             sfx.play(Cue.TALK)
             _state.update { it.copy(stage = Stage.DISCUSSION) }
         }
-        else _state.update { it.copy(position = it.position + 1) }
+        else {
+            sfx.play(Cue.SLIDE)
+            _state.update { it.copy(position = it.position + 1) }
+        }
     }
 
     fun startVoting() {
-        if (_state.value.stage == Stage.DISCUSSION) _state.update { it.copy(stage = Stage.VOTE) }
+        if (_state.value.stage != Stage.DISCUSSION) return
+        sfx.play(Cue.VOTE)
+        _state.update { it.copy(stage = Stage.VOTE) }
     }
 
-    /** Remove a player from the game. Only Mr White is announced as such; everybody else is just "not Mr White". */
+    /**
+     * Remove a player from the game. Only Mr White is announced as such; everybody else is just "not Mr White".
+     * A drum roll starts here; the result screen plays the reveal sound when the roll ends.
+     */
     fun voteOut(index: Int) {
         val s = _state.value
         if (s.stage != Stage.VOTE || index !in s.alive) return
         val alive = s.alive - index
         val isMrWhite = s.deal[index].role == Role.MR_WHITE
-        sfx.play(if (isMrWhite) Cue.CAUGHT else Cue.OUT)
+        sfx.play(Cue.DRUMROLL)
         _state.update {
             it.copy(
                 stage = Stage.ELIMINATED,
@@ -300,6 +324,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         const val MAX_PLAYERS = 20
         const val MAX_NAME_LENGTH = 20
+        /** How long the winner's sting plays before the party music comes in. */
+        private const val WIN_STING_MS = 2800L
         private const val KEY_PLAYERS = "players"
         private const val KEY_UC = "undercover_count"
         private const val KEY_MW = "mrwhite_count"
